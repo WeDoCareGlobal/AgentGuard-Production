@@ -6,7 +6,7 @@
 >
 > [Project overview](https://www.wedocare-global.com/agentguard.html) · [Evidence index](https://www.wedocare-global.com/evidence.html) · [Portfolio](https://github.com/WeDoCareGlobal)
 
-> **Development status:** This repository is a work in progress. The architecture and examples below are not a certification that every integration is implemented or production-validated. Review the current source, tests and release notes before deployment. Publication DOIs identify their recorded artifacts, not automatically the latest Next commit. See the [portfolio evidence index](https://wedocare-global.com/evidence.html).
+> **Development status:** This repository is a work in progress. The architecture and examples below are not a certification that every integration is implemented or production-validated. Review the current source, tests and release notes before deployment. Publication DOIs identify their recorded artifacts; they do not automatically certify the current Production repository state. See the [portfolio evidence index](https://wedocare-global.com/evidence.html).
 
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
@@ -14,7 +14,7 @@
 [![ORCID](https://img.shields.io/badge/ORCID-0009--0009--8515--2727-green.svg)](https://orcid.org/0009-0009-8515-2727)
 [![DataCite ORCID](https://img.shields.io/badge/DataCite%20ORCID-0009--0009--8515--2727-blue.svg)](https://commons.datacite.org/orcid.org/0009-0009-8515-2727)
 [![We Do Care Global](https://img.shields.io/badge/We%20Do%20Care%20Global-Enterprise%20AI%20Governance-purple.svg)](https://wedocare-global.com/)
-[![Pre-release](https://img.shields.io/badge/release-1.0.0--pre.1-blue.svg)](https://github.com/WeDoCareGlobal/agentguard-next/releases/tag/v1.0.0-pre.1)
+[![Pre-release](https://img.shields.io/badge/release-1.0.0--pre.1-blue.svg)](https://github.com/WeDoCareGlobal/AgentGuard-Production/releases/tag/v1.0.0-pre.1)
 
 **Part of the [We Do Care Global](https://wedocare-global.com/) ecosystem — 6 published systems, Apache-2.0 open source, 33% annual corporate revenue pledged to humanitarian assistance (founder-level commitment).**
 
@@ -240,14 +240,15 @@ gh release create v1.0.0 --generate-notes
 
 ## WDCG Ecosystem
 
-| System | Repo | Purpose |
-|--------|------|---------|
-| **AgentGuard** | `WeDoCareGlobal/agentguard-next` | Security & governance control plane |
-| **FoundationCentar** | `WeDoCareGlobal/FoundationCentar-Next` | Governance frameworks |
-| **Enterprise Hybrid-RAG** | `WeDoCareGlobal/enterprise-hybrid-rag-next` | Hybrid retrieval |
-| **Agent Eval** | `WeDoCareGlobal/agent-eval-next` | Evaluation harness |
-| **AgentVault** | `WeDoCareGlobal/AgentVault-Next` | Tool registry & assurance |
-| **Pharma Intelligence OS** | `WeDoCareGlobal/Pharma-Intelligence-Os-Next` | Regulatory intelligence |
+| System | Production repository | Purpose |
+|--------|-----------------------|---------|
+| **OmniGuard** | `WeDoCareGlobal/OmniGuard-Production` (private) | Unified security and governance gateway |
+| **AgentGuard** | `WeDoCareGlobal/AgentGuard-Production` | Security & governance control plane |
+| **FoundationCentar** | `WeDoCareGlobal/FoundationCentar-Production` | Governance frameworks |
+| **Enterprise Hybrid-RAG** | `WeDoCareGlobal/Enterprise-Hybrid-Rag-Production` | Hybrid retrieval |
+| **Agent Eval** | `WeDoCareGlobal/AgentEval-Production` | Evaluation harness |
+| **AgentVault** | `WeDoCareGlobal/AgentVault-Production` | Tool registry & assurance |
+| **Pharma Intelligence OS** | `WeDoCareGlobal/Pharma-Intelligence-Os-Production` | Regulatory intelligence |
 
 ---
 
@@ -268,6 +269,6 @@ Apache-2.0 © 2026 [We Do Care Global](https://wedocare-global.com/) — Emir Pe
   version = {1.0.0-pre.1},
   year = {2026},
   doi = {10.5281/zenodo.22945778},
-  url = {https://github.com/WeDoCareGlobal/agentguard-next}
+  url = {https://github.com/WeDoCareGlobal/AgentGuard-Production}
 }
 ```
