@@ -45,7 +45,7 @@ except Exception:  # noqa: BLE001 — opentelemetry may not be installed in all 
     TracerProvider = None  # type: ignore
     BatchSpanProcessor = None  # type: ignore
     Resource = None  # type: ignore
-    OTLPSpanExporter = None  # type: ignore
+    OTLPSpanExporter = None
     ConsoleSpanExporter = None  # type: ignore
     Status = None  # type: ignore
     StatusCode = None  # type: ignore
@@ -96,16 +96,38 @@ def setup_telemetry(
     global _tracer, _provider
 
     if _tracer is not None:
-        return _tracer
+        assert _tracer is not None
+        return _tracer  # type: ignore
 
     if not _OTEL_AVAILABLE or trace is None or Resource is None:
         # Return a no-op tracer that produces null spans
         class _NoOpTracer:
-            def start_span(self, name: str, attributes: dict | None = None) -> _NullSpan:
+            def start_span(
+                self,
+                name: str,
+                kind: int = 1,  # SpanKind.INTERNAL = 1
+                attributes: dict | None = None,
+                links: list | None = None,
+                start_time: int | None = None,
+                record_exception: bool = True,
+                end_on_exit: bool = True,
+            ) -> _NullSpan:
+                return _NullSpan()
+
+            def start_as_current_span(
+                self,
+                name: str,
+                kind: int = 1,
+                attributes: dict | None = None,
+                links: list | None = None,
+                start_time: int | None = None,
+                record_exception: bool = True,
+                end_on_exit: bool = True,
+            ):
                 return _NullSpan()
 
         _tracer = _NoOpTracer()
-        return _tracer
+        return _tracer  # type: ignore
 
     endpoint = otlp_endpoint or os.getenv("AGENTGUARD_OTLP_ENDPOINT") or os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT")
 

@@ -161,7 +161,7 @@ class NemotronGuardrailsFilter:
         if self._initialized:
             return
         try:
-            from nemo_guardrails import Guardrails  # type: ignore
+            from nemo_guardrails import Guardrails
             config_path = os.getenv(
                 "AGENTGUARD_NEMO_CONFIG",
                 os.path.join(os.path.dirname(__file__), "nemo_config"),
@@ -244,8 +244,8 @@ class GuardrailsAIFilter:
         if self._initialized:
             return
         try:
-            from guardrails import Guard  # type: ignore
-            from guardrails.validators import (  # type: ignore
+            from guardrails import Guard
+            from guardrails.validators import (
                 PromptInjection,
                 ToxicLanguage,
             )
@@ -315,7 +315,11 @@ _FILTER_REGISTRY: dict[GuardrailEngine, Any] = {
 }
 
 
-def get_filter() -> Any:
+# Type alias for filter implementations - all have filter(prompt: str) -> FilterDecision
+_FilterT = Any  # The registry returns filter class instances
+
+
+def get_filter() -> _FilterT:
     """Return the configured guardrail filter instance."""
     cls = _FILTER_REGISTRY[GUARDRAIL_ENGINE]
     return cls()
@@ -327,4 +331,4 @@ def get_filter() -> Any:
 
 def filter_prompt(prompt: str) -> FilterDecision:
     """Filter a prompt through the configured guardrail engine."""
-    return get_filter().filter(prompt)
+    return get_filter().filter(prompt)  # type: ignore[no-any-return]
