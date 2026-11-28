@@ -25,7 +25,7 @@ import re
 import time
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Optional
+from typing import Any
 
 log = logging.getLogger(__name__)
 
@@ -100,12 +100,12 @@ _PATTERN_SEVERITY: dict[str, str] = {
 @dataclass(frozen=True)
 class FilterDecision:
     allowed: bool
-    reason: Optional[str]
+    reason: str | None
     engine: str
     matches: list[str] = field(default_factory=list)
-    severity: Optional[str] = None
+    severity: str | None = None
     latency_ms: float = 0.0
-    prompt_hash: Optional[str] = None
+    prompt_hash: str | None = None
 
 
 class PatternFallbackFilter:
@@ -118,7 +118,7 @@ class PatternFallbackFilter:
         start = time.perf_counter()
         prompt_hash = hashlib.sha256(prompt.encode("utf-8")).hexdigest()[:16]
         matches: list[str] = []
-        max_severity: Optional[str] = None
+        max_severity: str | None = None
 
         severity_rank = {"low": 0, "medium": 1, "high": 2, "critical": 3}
         current_rank = -1
@@ -161,7 +161,7 @@ class NemotronGuardrailsFilter:
         if self._initialized:
             return
         try:
-            from nemo_guardrails import Guardrails  # type: ignore
+            from nemo_guardrails import Guardrails
             config_path = os.getenv(
                 "AGENTGUARD_NEMO_CONFIG",
                 os.path.join(os.path.dirname(__file__), "nemo_config"),
@@ -244,11 +244,10 @@ class GuardrailsAIFilter:
         if self._initialized:
             return
         try:
-            from guardrails import Guard  # type: ignore
-            from guardrails.validators import (  # type: ignore
+            from guardrails import Guard
+            from guardrails.validators import (
                 PromptInjection,
                 ToxicLanguage,
-                RestrictToTopic,
             )
             self._guard = Guard().use_many(
                 PromptInjection(on_fail="exception"),
@@ -316,7 +315,11 @@ _FILTER_REGISTRY: dict[GuardrailEngine, Any] = {
 }
 
 
-def get_filter() -> Any:
+# Type alias for filter implementations - all have filter(prompt: str) -> FilterDecision
+_FilterT = Any  # The registry returns filter class instances
+
+
+def get_filter() -> _FilterT:
     """Return the configured guardrail filter instance."""
     cls = _FILTER_REGISTRY[GUARDRAIL_ENGINE]
     return cls()
@@ -328,4 +331,4 @@ def get_filter() -> Any:
 
 def filter_prompt(prompt: str) -> FilterDecision:
     """Filter a prompt through the configured guardrail engine."""
-    return get_filter().filter(prompt)
+    return get_filter().filter(prompt)  # type: ignore[no-any-return]
