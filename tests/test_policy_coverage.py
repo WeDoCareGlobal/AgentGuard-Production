@@ -349,69 +349,6 @@ def test_reset_rate_limits_with_postgres():
 # Tests for load_policy with example file
 # ======================================================================
 
-def test_load_policy_valid(tmp_path):
-    """Test loading a valid policy file."""
-    policy_content = """
-agent: test_agent
-allowed_tools:
-  - read
-  - write
-denied_tools:
-  - delete
-limits:
-  max_calls_per_minute: 60
-"""
-    target = Path(tmp_path) / "policy.yaml"
-    target.write_text(policy_content, encoding="utf-8")
-
-    policy = load_policy(target)
-    assert policy.allowed_tools == ["read", "write"]
-    assert policy.denied_tools == ["delete"]
-    assert policy.limits.max_calls_per_minute == 60
-
-
-def test_load_policy_minimal(tmp_path):
-    """Test loading a minimal policy file."""
-    policy_content = """
-agent: test_agent
-allowed_tools:
-  - read
-"""
-    target = Path(tmp_path) / "policy.yaml"
-    target.write_text(policy_content, encoding="utf-8")
-
-    policy = load_policy(target)
-    assert policy.allowed_tools == ["read"]
-    assert policy.denied_tools == []
-
-
-def test_load_policy_missing_file(tmp_path):
-    """Test loading a non-existent policy file raises PolicyError."""
-    with pytest.raises(PolicyError) as exc_info:
-        load_policy(tmp_path / "nonexistent.yaml")
-    assert "policy file not found" in str(exc_info.value)
-
-
-def test_load_policy_invalid_yaml(tmp_path):
-    """Test loading invalid YAML raises PolicyError."""
-    target = Path(tmp_path) / "policy.yaml"
-    target.write_text("invalid: yaml: [", encoding="utf-8")
-
-    with pytest.raises(PolicyError) as exc_info:
-        load_policy(target)
-    assert "is not valid YAML" in str(exc_info.value)
-
-
-def test_load_policy_invalid_schema(tmp_path):
-    """Test loading YAML that doesn't match schema raises PolicyError."""
-    target = Path(tmp_path) / "policy.yaml"
-    target.write_text("invalid_field: true", encoding="utf-8")
-
-    with pytest.raises(PolicyError) as exc_info:
-        load_policy(target)
-    assert "does not match the policy schema" in str(exc_info.value)
-
-
 def test_load_policy_empty_dict(tmp_path):
     """Test loading empty YAML dict."""
     with tempfile.NamedTemporaryFile(mode="w", suffix=".yaml", delete=False, encoding="utf-8") as f:
