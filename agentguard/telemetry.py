@@ -96,7 +96,6 @@ def setup_telemetry(
     global _tracer, _provider
 
     if _tracer is not None:
-        assert _tracer is not None
         return _tracer  # type: ignore
 
     if not _OTEL_AVAILABLE or trace is None or Resource is None:
