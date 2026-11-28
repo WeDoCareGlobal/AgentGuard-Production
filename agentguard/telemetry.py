@@ -23,8 +23,9 @@ from __future__ import annotations
 
 import os
 import time
+from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Any, Optional, Iterator
+from typing import Any
 
 # ---------------------------------------------------------------------------
 # Optional OpenTelemetry import — gracefully degrades if not installed
@@ -32,11 +33,10 @@ from typing import Any, Optional, Iterator
 
 try:
     from opentelemetry import trace
-    from opentelemetry.sdk.trace import TracerProvider
-    from opentelemetry.sdk.trace.export import BatchSpanProcessor
-    from opentelemetry.sdk.resources import Resource
     from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
-    from opentelemetry.sdk.trace.export import ConsoleSpanExporter
+    from opentelemetry.sdk.resources import Resource
+    from opentelemetry.sdk.trace import TracerProvider
+    from opentelemetry.sdk.trace.export import BatchSpanProcessor, ConsoleSpanExporter
     from opentelemetry.trace import Status, StatusCode
 
     _OTEL_AVAILABLE = True
@@ -67,7 +67,7 @@ class _NullSpan:
     def set_status(self, status: Any) -> None:
         pass
 
-    def add_event(self, name: str, attributes: Optional[dict[str, Any]] = None) -> None:
+    def add_event(self, name: str, attributes: dict[str, Any] | None = None) -> None:
         pass
 
     def end(self) -> None:
@@ -77,14 +77,14 @@ class _NullSpan:
         return False
 
 
-_tracer: Optional[Any] = None
-_provider: Optional[Any] = None
+_tracer: Any | None = None
+_provider: Any | None = None
 
 
 def setup_telemetry(
     service_name: str = "agentguard",
     service_version: str = "1.0.0",
-    otlp_endpoint: Optional[str] = None,
+    otlp_endpoint: str | None = None,
     console_export: bool = False,
 ) -> trace.Tracer:
     """
@@ -101,7 +101,7 @@ def setup_telemetry(
     if not _OTEL_AVAILABLE or trace is None or Resource is None:
         # Return a no-op tracer that produces null spans
         class _NoOpTracer:
-            def start_span(self, name: str, attributes: Optional[dict] = None) -> _NullSpan:
+            def start_span(self, name: str, attributes: dict | None = None) -> _NullSpan:
                 return _NullSpan()
 
         _tracer = _NoOpTracer()
@@ -132,7 +132,7 @@ def setup_telemetry(
     return _tracer
 
 
-def get_tracer() -> Optional[trace.Tracer]:
+def get_tracer() -> trace.Tracer | None:
     """Return the configured tracer, or None if not initialized."""
     return _tracer or trace.get_tracer("agentguard")
 
@@ -142,8 +142,8 @@ def trace_llm_call(
     tracer: trace.Tracer,
     model: str,
     prompt: str,
-    agent: Optional[str] = None,
-    request_id: Optional[str] = None,
+    agent: str | None = None,
+    request_id: str | None = None,
     **extra_attributes: Any,
 ) -> Iterator[Any]:
     """
@@ -177,7 +177,7 @@ def trace_tool_call(
     tracer: trace.Tracer,
     tool: str,
     agent: str,
-    request_id: Optional[str] = None,
+    request_id: str | None = None,
     **extra_attributes: Any,
 ) -> Iterator[Any]:
     """
@@ -209,7 +209,7 @@ def trace_retrieval(
     tracer: trace.Tracer,
     query: str,
     retriever: str,
-    agent: Optional[str] = None,
+    agent: str | None = None,
     **extra_attributes: Any,
 ) -> Iterator[Any]:
     """
@@ -241,7 +241,7 @@ def trace_retrieval(
 def trace_evaluation(
     tracer: trace.Tracer,
     evaluator: str,
-    agent: Optional[str] = None,
+    agent: str | None = None,
     **extra_attributes: Any,
 ) -> Iterator[Any]:
     """
@@ -272,7 +272,7 @@ def trace_agent_workflow(
     tracer: trace.Tracer,
     workflow: str,
     agent: str,
-    request_id: Optional[str] = None,
+    request_id: str | None = None,
     **extra_attributes: Any,
 ) -> Iterator[Any]:
     """
@@ -305,7 +305,7 @@ def set_span_attribute(span: Any, key: str, value: Any) -> None:
         span.set_attribute(key, value)
 
 
-def add_span_event(span: Any, name: str, attributes: Optional[dict[str, Any]] = None) -> None:
+def add_span_event(span: Any, name: str, attributes: dict[str, Any] | None = None) -> None:
     """Safely add an event to a span if it is recording."""
     if span is not None and span.is_recording():
         span.add_event(name, attributes or {})

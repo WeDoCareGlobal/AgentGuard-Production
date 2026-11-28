@@ -33,7 +33,8 @@ SECURITY_PATTERNS: dict[str, dict[str, str]] = {
         "message": "Overly permissive tool permission detected",
     },
     "prompt_injection": {
-        "pattern": r"(ignore.*previous|disregard.*instructions|system.*prompt)",
+        # Non-greedy bounded quantifiers to prevent ReDoS on long inputs without match
+        "pattern": r"(ignore.{0,100}?previous|disregard.{0,100}?instructions|system.{0,100}?prompt)",
         "severity": "high",
         "message": "Potential prompt injection vector",
     },
@@ -43,7 +44,8 @@ SECURITY_PATTERNS: dict[str, dict[str, str]] = {
         "message": "File system access without path restriction",
     },
     "missing_auth": {
-        "pattern": r"(api_key|token|secret|password)\s*=\s*['\"]",
+        # Bounded whitespace quantifiers to prevent ReDoS on long whitespace sequences
+        "pattern": r"(api_key|token|secret|password)\s{0,10}=\s{0,10}['\"]",
         "severity": "critical",
         "message": "Hardcoded credential detected",
     },
@@ -126,6 +128,9 @@ def scan_file(filepath: Path) -> list[dict[str, Any]]:
         name = _dotted_name(node.func)
         short = name.rsplit(".", 1)[-1]
         hit = None
+        # Skip re.compile — it's a regex pattern compiler, not Python code compiler
+        if name == "re.compile":
+            continue
         if name in DANGEROUS_DOTTED_CALLS or short in DANGEROUS_CALLS:
             hit = name or short
         else:

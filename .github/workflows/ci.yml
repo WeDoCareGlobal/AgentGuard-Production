@@ -84,6 +84,7 @@ jobs:
           AGENTGUARD_API_KEY: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
           AGENTGUARD_ADMIN_KEY: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
           AGENTGUARD_AUDIT_KEY: "cccccccccccccccccccccccccccccccc"
+          AGENTGUARD_OMNIGUARD: "false"
           OMNIGUARD_API_KEY: "ci-placeholder-not-a-live-gateway"
           OMNIGUARD_BASE_URL: "http://127.0.0.1:9999/v1"
         run: |
