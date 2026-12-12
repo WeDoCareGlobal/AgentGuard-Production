@@ -1,10 +1,4 @@
-"""Tests for the AgentGuard security scanner.
-
-Two properties are pinned down here:
-
-1. Real dangerous call sites ARE reported.
-2. Identifiers that merely look dangerous are NOT reported.
-"""
+"""Tests for the AgentGuard security scanner."""
 
 from __future__ import annotations
 
@@ -19,7 +13,6 @@ SCANNER = Path(__file__).resolve().parents[1] / "agentguard" / "scanner.py"
 
 
 def scan_source(tmp_path: Path, source: str) -> list[dict]:
-    """Write source to a temp file and return the scanner's JSON findings."""
     target = tmp_path / "sample.py"
     target.write_text(source, encoding="utf-8")
     proc = subprocess.run(
@@ -35,14 +28,14 @@ def scan_source(tmp_path: Path, source: str) -> list[dict]:
 @pytest.mark.parametrize(
     "source,expected_match",
     [
-        ("result = eval(user_input)\\n", "eval"),
-        ("exec(compiled_code)\\n", "exec"),
-        ("import os\\nos.system('rm -rf /')\\n", "os.system"),
-        ("import subprocess\\nsubprocess.run(cmd, shell=True)\\n", "subprocess.run"),
-        ("import subprocess\\nsubprocess.Popen(cmd, shell=True)\\n", "subprocess.Popen"),
-        ("import pickle\\npickle.loads(blob)\\n", "pickle.loads"),
-        ("value = compile(src, '', 'exec')\\n", "compile"),
-        ("mod = __import__('os')\\n", "__import__"),
+        ("result = eval(user_input)\n", "eval"),
+        ("exec(compiled_code)\n", "exec"),
+        ("import os\nos.system('rm -rf /')\n", "os.system"),
+        ("import subprocess\nsubprocess.run(cmd, shell=True)\n", "subprocess.run"),
+        ("import subprocess\nsubprocess.Popen(cmd, shell=True)\n", "subprocess.Popen"),
+        ("import pickle\npickle.loads(blob)\n", "pickle.loads"),
+        ("value = compile(src, '', 'exec')\n", "compile"),
+        ("mod = __import__('os')\n", "__import__"),
     ],
 )
 def test_real_dangerous_calls_are_detected(tmp_path, source, expected_match):
@@ -53,15 +46,15 @@ def test_real_dangerous_calls_are_detected(tmp_path, source, expected_match):
 
 
 def test_shell_true_kwarg_is_detected(tmp_path):
-    source = "run_task(['ls'], shell=True)\\n"
-    findings = scan_source(tmp_path, source)
+    findings = scan_source(tmp_path, "run_task(['ls'], shell=True)\n")
     assert findings
     assert "shell=True" in findings[0]["match"]
 
 
 def test_subprocess_run_is_flagged_regardless_of_kwargs(tmp_path):
-    source = "import subprocess\\nsubprocess.run(['ls'], shell=True)\\n"
-    findings = scan_source(tmp_path, source)
+    findings = scan_source(
+        tmp_path, "import subprocess\nsubprocess.run(['ls'], shell=True)\n"
+    )
     assert findings
     assert findings[0]["match"] == "subprocess.run"
 
@@ -69,15 +62,15 @@ def test_subprocess_run_is_flagged_regardless_of_kwargs(tmp_path):
 @pytest.mark.parametrize(
     "source",
     [
-        '"""YAML policy loader, evaluator, and rate limiter."""\\n',
-        "# policy evaluation, and the refusal is audited\\n",
-        'msg = "please evaluate this policy"\\n',
-        "def test_policy_load_and_eval(tmp_path):\\n    pass\\n",
-        'PATTERN = r"(eval|exec|subprocess|os.system|shell=True)"\\n',
-        "import re\\npattern = re.compile(r'^[a-z]+$', re.IGNORECASE)\\n",
-        "pattern = regex.compile(r'\\\\d+')\\n",
-        "value = obj.eval\\n",
-        "evaluation_results = compute()\\n",
+        '"""YAML policy loader, evaluator, and rate limiter."""\n',
+        "# policy evaluation, and the refusal is audited\n",
+        'msg = "please evaluate this policy"\n',
+        "def test_policy_load_and_eval(tmp_path):\n    pass\n",
+        'PATTERN = r"(eval|exec|subprocess|os.system|shell=True)"\n',
+        "import re\npattern = re.compile(r'^[a-z]+$', re.IGNORECASE)\n",
+        "pattern = regex.compile(r'\\d+')\n",
+        "value = obj.eval\n",
+        "evaluation_results = compute()\n",
     ],
 )
 def test_benign_identifiers_are_not_reported(tmp_path, source):
@@ -104,4 +97,3 @@ def test_scanned_source_tree_is_clean(tmp_path):
     findings = json.loads(proc.stdout)
     critical = [f for f in findings if f["severity"] == "critical"]
     assert not critical, f"package flagged: {critical}"
-}
