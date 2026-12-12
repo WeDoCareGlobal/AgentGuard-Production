@@ -41,7 +41,7 @@ try:
 
     _OTEL_AVAILABLE = True
 except Exception:  # noqa: BLE001 — opentelemetry may not be installed in all envs
-    trace = None  # type: ignore
+    trace = None
     TracerProvider = None  # type: ignore
     BatchSpanProcessor = None  # type: ignore
     Resource = None  # type: ignore
@@ -86,7 +86,7 @@ def setup_telemetry(
     service_version: str = "1.0.0",
     otlp_endpoint: str | None = None,
     console_export: bool = False,
-) -> trace.Tracer:
+) -> Any:
     """
     Initialize OpenTelemetry tracing.
 
@@ -132,9 +132,9 @@ def setup_telemetry(
     return _tracer
 
 
-def get_tracer() -> trace.Tracer | None:
+def get_tracer() -> Any:
     """Return the configured tracer, or None if not initialized."""
-    return _tracer or trace.get_tracer("agentguard")
+    return _tracer if _tracer is not None else setup_telemetry()
 
 
 @contextmanager
