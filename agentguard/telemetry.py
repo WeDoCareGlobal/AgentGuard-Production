@@ -24,7 +24,8 @@ from __future__ import annotations
 import os
 import time
 from contextlib import contextmanager
-from typing import Any, Iterator
+from collections.abc import Iterator
+from typing import Any
 
 # ---------------------------------------------------------------------------
 # Optional OpenTelemetry import — gracefully degrades if not installed
@@ -32,11 +33,10 @@ from typing import Any, Iterator
 
 try:
     from opentelemetry import trace
-    from opentelemetry.sdk.trace import TracerProvider
-    from opentelemetry.sdk.trace.export import BatchSpanProcessor
-    from opentelemetry.sdk.resources import Resource
     from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
-    from opentelemetry.sdk.trace.export import ConsoleSpanExporter
+    from opentelemetry.sdk.resources import Resource
+    from opentelemetry.sdk.trace import TracerProvider
+    from opentelemetry.sdk.trace.export import BatchSpanProcessor, ConsoleSpanExporter
     from opentelemetry.trace import Status, StatusCode
 
     _OTEL_AVAILABLE = True
@@ -67,7 +67,7 @@ class _NullSpan:
     def set_status(self, status: Any) -> None:
         pass
 
-    def add_event(self, name: str, attributes: dict[str, Any | None] = None) -> None:
+    def add_event(self, name: str, attributes: dict[str, Any | None] | None = None) -> None:
         pass
 
     def end(self) -> None:
