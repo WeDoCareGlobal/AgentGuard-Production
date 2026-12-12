@@ -248,7 +248,6 @@ class GuardrailsAIFilter:
             from guardrails.validators import (  # type: ignore
                 PromptInjection,
                 ToxicLanguage,
-                RestrictToTopic,
             )
             self._guard = Guard().use_many(
                 PromptInjection(on_fail="exception"),
