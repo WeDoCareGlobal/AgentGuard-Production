@@ -62,8 +62,8 @@ jobs:
               except Exception as exc:
                   summary.append(f"Could not parse scanner output: {type(exc).__name__}")
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as handle:
-              handle.write("\\n".join(summary) + "\\n")
-          print("\\n".join(summary))
+              handle.write("\n".join(summary) + "\n")
+          print("\n".join(summary))
           PY
 
       - name: Check scan results
