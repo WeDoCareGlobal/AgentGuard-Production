@@ -181,7 +181,7 @@ def trace_llm_call(
 
 @contextmanager
 def trace_tool_call(
-    tracer: trace.Tracer,
+    tracer: Any,
     tool: str,
     agent: str,
     request_id: str | None = None,
