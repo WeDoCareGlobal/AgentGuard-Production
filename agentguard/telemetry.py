@@ -23,8 +23,8 @@ from __future__ import annotations
 
 import os
 import time
-from contextlib import contextmanager
 from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
 
 # ---------------------------------------------------------------------------
@@ -305,7 +305,7 @@ def set_span_attribute(span: Any, key: str, value: Any) -> None:
         span.set_attribute(key, value)
 
 
-def add_span_event(span: Any, name: str, attributes: dict[str, Any | None] = None) -> None:
+def add_span_event(span: Any, name: str, attributes: dict[str, Any | None] | None = None) -> None:
     """Safely add an event to a span if it is recording."""
     if span is not None and span.is_recording():
         span.add_event(name, attributes or {})
