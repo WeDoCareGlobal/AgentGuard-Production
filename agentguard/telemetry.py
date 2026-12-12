@@ -32,6 +32,8 @@ from typing import Any
 # Optional OpenTelemetry import — gracefully degrades if not installed
 # ---------------------------------------------------------------------------
 
+trace: Any = None
+
 try:
     trace = import_module("opentelemetry.trace")
     OTLPSpanExporter = import_module(
@@ -144,7 +146,7 @@ def get_tracer() -> Any:
 
 @contextmanager
 def trace_llm_call(
-    tracer: trace.Tracer,
+    tracer: Any,
     model: str,
     prompt: str,
     agent: str | None = None,
