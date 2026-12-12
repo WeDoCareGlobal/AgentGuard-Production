@@ -25,32 +25,38 @@ import os
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Any, cast
+from typing import Any
 
 # ---------------------------------------------------------------------------
 # Optional OpenTelemetry import — gracefully degrades if not installed
 # ---------------------------------------------------------------------------
 
-try:
-    from opentelemetry import trace
-    from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
-    from opentelemetry.sdk.resources import Resource
-    from opentelemetry.sdk.trace import TracerProvider
-    from opentelemetry.sdk.trace.export import BatchSpanProcessor, ConsoleSpanExporter
-    from opentelemetry.trace import Status, StatusCode
+from importlib import import_module
 
+try:
+    trace = import_module("opentelemetry.trace")
+    OTLPSpanExporter = import_module(
+        "opentelemetry.exporter.otlp.proto.http.trace_exporter"
+    ).OTLPSpanExporter
+    Resource = import_module("opentelemetry.sdk.resources").Resource
+    TracerProvider = import_module("opentelemetry.sdk.trace").TracerProvider
+    trace_export = import_module("opentelemetry.sdk.trace.export")
+    BatchSpanProcessor = trace_export.BatchSpanProcessor
+    ConsoleSpanExporter = trace_export.ConsoleSpanExporter
+    trace_status = import_module("opentelemetry.trace")
+    Status = trace_status.Status
+    StatusCode = trace_status.StatusCode
     _OTEL_AVAILABLE = True
 except Exception:  # noqa: BLE001 — opentelemetry may not be installed in all envs
-    trace = cast(Any, None)
-    TracerProvider = cast(Any, None)
-    BatchSpanProcessor = cast(Any, None)
-    Resource = cast(Any, None)
-    OTLPSpanExporter = cast(Any, None)
-    ConsoleSpanExporter = cast(Any, None)
-    Status = cast(Any, None)
-    StatusCode = cast(Any, None)
+    trace = None
+    TracerProvider = None
+    BatchSpanProcessor = None
+    Resource = None
+    OTLPSpanExporter = None
+    ConsoleSpanExporter = None
+    Status = None
+    StatusCode = None
     _OTEL_AVAILABLE = False
-
 
 class _NullSpan:
     """No-op span used when OpenTelemetry is not available."""
