@@ -25,7 +25,7 @@ import re
 import time
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any
+from typing import Any, Protocol
 
 log = logging.getLogger(__name__)
 
@@ -161,7 +161,7 @@ class NemotronGuardrailsFilter:
         if self._initialized:
             return
         try:
-            from nemo_guardrails import Guardrails  # type: ignore
+            from nemo_guardrails import Guardrails
             config_path = os.getenv(
                 "AGENTGUARD_NEMO_CONFIG",
                 os.path.join(os.path.dirname(__file__), "nemo_config"),
@@ -244,8 +244,8 @@ class GuardrailsAIFilter:
         if self._initialized:
             return
         try:
-            from guardrails import Guard  # type: ignore
-            from guardrails.validators import (  # type: ignore
+            from guardrails import Guard
+            from guardrails.validators import (
                 PromptInjection,
                 ToxicLanguage,
             )
@@ -308,14 +308,18 @@ class GuardrailsAIFilter:
 # Factory
 # ---------------------------------------------------------------------------
 
-_FILTER_REGISTRY: dict[GuardrailEngine, Any] = {
+class PromptFilter(Protocol):
+    def filter(self, prompt: str) -> FilterDecision: ...
+
+
+_FILTER_REGISTRY: dict[GuardrailEngine, type[PromptFilter]] = {
     GuardrailEngine.NEMO_GUARDRAILS: NemotronGuardrailsFilter,
     GuardrailEngine.GUARDRAILS_AI: GuardrailsAIFilter,
     GuardrailEngine.PATTERN_FALLBACK: PatternFallbackFilter,
 }
 
 
-def get_filter() -> Any:
+def get_filter() -> PromptFilter:
     """Return the configured guardrail filter instance."""
     cls = _FILTER_REGISTRY[GUARDRAIL_ENGINE]
     return cls()
