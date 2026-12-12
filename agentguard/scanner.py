@@ -126,7 +126,11 @@ def scan_file(filepath: Path) -> list[dict[str, Any]]:
         name = _dotted_name(node.func)
         short = name.rsplit(".", 1)[-1]
         hit = None
-        if name in DANGEROUS_DOTTED_CALLS or short in DANGEROUS_CALLS:
+        # Built-in dangerous functions are matched only as unqualified names.
+        # Matching the final attribute name as well incorrectly flags benign
+        # APIs such as re.compile(...), which is used for regex construction.
+        is_dangerous_builtin = isinstance(node.func, ast.Name) and node.func.id in DANGEROUS_CALLS
+        if name in DANGEROUS_DOTTED_CALLS or is_dangerous_builtin:
             hit = name or short
         else:
             for kw in node.keywords:
