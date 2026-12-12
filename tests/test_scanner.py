@@ -91,7 +91,10 @@ def test_subprocess_run_is_flagged_regardless_of_kwargs(tmp_path):
         # The scanner's own pattern definitions, which mention these names.
         'PATTERN = r"(eval|exec|subprocess|os.system|shell=True)"\n',
         # Benign dotted compile APIs are not Python's built-in compile().
-        "import re\npattern = re.compile(r'^[a-z]+
+        "import re\npattern = re.compile(r'^[a-z]+$', re.IGNORECASE)\n",
+        "pattern = regex.compile(r'\\d+')\n",
+        # Attribute access without a call.
+        "value = obj.eval\n",
         # A local variable that shadows nothing dangerous.
         "evaluation_results = compute()\n",
     ],
