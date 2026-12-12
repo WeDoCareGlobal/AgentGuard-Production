@@ -25,13 +25,12 @@ import os
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
+from importlib import import_module
 from typing import Any
 
 # ---------------------------------------------------------------------------
 # Optional OpenTelemetry import — gracefully degrades if not installed
 # ---------------------------------------------------------------------------
-
-from importlib import import_module
 
 try:
     trace = import_module("opentelemetry.trace")
