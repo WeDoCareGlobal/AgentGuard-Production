@@ -28,6 +28,44 @@ jobs:
         run: |
           python agentguard/scanner.py scan . --format json > scan-results.json || true
 
+      - name: Publish sanitized scan findings
+        if: always()
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          path = Path("scan-results.json")
+          summary = ["## AgentGuard Security Scan Findings", ""]
+          if not path.exists():
+              summary.append("Scanner output file was not created.")
+          else:
+              try:
+                  findings = json.loads(path.read_text(encoding="utf-8"))
+                  if not isinstance(findings, list):
+                      raise ValueError("scanner output is not a JSON list")
+                  summary.append(f"Total findings: **{len(findings)}**")
+                  summary.append("")
+                  if findings:
+                      summary.append("| Severity | Check | File | Line | Message |")
+                      summary.append("|---|---|---|---:|---|")
+                      for item in findings:
+                          severity = str(item.get("severity", "unknown")).replace("|", "/")
+                          check = str(item.get("check", "unknown")).replace("|", "/")
+                          file = str(item.get("file", "unknown")).replace("|", "/")
+                          line = str(item.get("line", ""))
+                          message = str(item.get("message", "")).replace("|", "/")
+                          summary.append(f"| {severity} | {check} | {file} | {line} | {message} |")
+                  else:
+                      summary.append("No findings.")
+              except Exception as exc:
+                  summary.append(f"Could not parse scanner output: {type(exc).__name__}")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as handle:
+              handle.write("\\n".join(summary) + "\\n")
+          print("\\n".join(summary))
+          PY
+
       - name: Check scan results
         run: |
           if [ ! -f scan-results.json ]; then
@@ -48,7 +86,10 @@ jobs:
           echo "Scan passed: $CRITICAL critical issues found"
 
       - name: Upload scan results
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: agentguard-scan-results
           path: scan-results.json
+          retention-days: 7
+          if-no-files-found: warn
