@@ -90,6 +90,40 @@ def test_subprocess_run_is_flagged_regardless_of_kwargs(tmp_path):
         "def test_policy_load_and_eval(tmp_path):\n    pass\n",
         # The scanner's own pattern definitions, which mention these names.
         'PATTERN = r"(eval|exec|subprocess|os.system|shell=True)"\n',
+        # Benign dotted compile APIs are not Python's built-in compile().
+        "import re\npattern = re.compile(r'^[a-z]+
+        # A local variable that shadows nothing dangerous.
+        "evaluation_results = compute()\n",
+    ],
+)
+def test_benign_identifiers_are_not_reported(tmp_path, source):
+    findings = scan_source(tmp_path, source)
+    critical = [f for f in findings if f["severity"] == "critical"]
+    assert not critical, f"false positive critical findings: {critical}"
+
+
+def test_scanner_does_not_flag_itself(tmp_path):
+    """Scanning the scanner's own source must produce no critical findings."""
+    findings = scan_source(tmp_path, SCANNER.read_text(encoding="utf-8"))
+    critical = [f for f in findings if f["severity"] == "critical"]
+    assert not critical, f"scanner flagged itself: {critical}"
+
+
+def test_scanned_source_tree_is_clean(tmp_path):
+    """The project's own package must scan clean of critical findings."""
+    pkg = Path(__file__).resolve().parents[1] / "agentguard"
+    proc = subprocess.run(
+        [sys.executable, str(SCANNER), "scan", str(pkg), "--format", "json"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode in (0, 1), f"scanner crashed: {proc.stderr}"
+    findings = json.loads(proc.stdout)
+    critical = [f for f in findings if f["severity"] == "critical"]
+    assert not critical, f"package flagged: {critical}"
+, re.IGNORECASE)\n",
+        "pattern = regex.compile(r'\\d+')\n",
         # Attribute access without a call.
         "value = obj.eval\n",
         # A local variable that shadows nothing dangerous.
