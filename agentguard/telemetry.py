@@ -25,7 +25,7 @@ import os
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Any
+from typing import Any, cast
 
 # ---------------------------------------------------------------------------
 # Optional OpenTelemetry import — gracefully degrades if not installed
@@ -41,14 +41,14 @@ try:
 
     _OTEL_AVAILABLE = True
 except Exception:  # noqa: BLE001 — opentelemetry may not be installed in all envs
-    trace = None
-    TracerProvider = None  # type: ignore
-    BatchSpanProcessor = None  # type: ignore
-    Resource = None  # type: ignore
-    OTLPSpanExporter = None  # type: ignore
-    ConsoleSpanExporter = None  # type: ignore
-    Status = None  # type: ignore
-    StatusCode = None  # type: ignore
+    trace = cast(Any, None)
+    TracerProvider = cast(Any, None)
+    BatchSpanProcessor = cast(Any, None)
+    Resource = cast(Any, None)
+    OTLPSpanExporter = cast(Any, None)
+    ConsoleSpanExporter = cast(Any, None)
+    Status = cast(Any, None)
+    StatusCode = cast(Any, None)
     _OTEL_AVAILABLE = False
 
 
