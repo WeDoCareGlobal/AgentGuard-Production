@@ -60,10 +60,18 @@ async def _omniguard_inspect(agent: str, tool: str, payload: Any) -> str | None:
         log.warning("OmniGuard inspection unavailable or invalid")
         raise HTTPException(status_code=503, detail="OmniGuard inspection unavailable")
 
+async def enforce_inspection(app: FastAPI, call: Call) -> None:
+    """Shared boundary: opt-out must be explicit; no route silently skips inspection."""
+    if getattr(app.state, "enable_omniguard", True):
+        reason = await _omniguard_inspect(call.agent, call.tool, call.payload)
+        if reason:
+            raise HTTPException(status_code=403, detail=reason)
+
 def create_app(guard: Guard, api_key: str, admin_key: str, enable_omniguard: bool = True) -> FastAPI:
     if len(api_key) < 32 or len(admin_key) < 32 or hmac.compare_digest(api_key, admin_key):
         raise ValueError("Distinct, strong API and admin keys required")
     app = FastAPI(title="AgentGuard Clean-Room", version="0.1.0")
+    app.state.enable_omniguard = enable_omniguard
     def authorize(provided: str | None, expected: str) -> None:
         if not provided or not hmac.compare_digest(provided, expected):
             raise HTTPException(status_code=401, detail="Unauthorized")
@@ -73,11 +81,8 @@ def create_app(guard: Guard, api_key: str, admin_key: str, enable_omniguard: boo
     @app.post("/v1/execute")
     async def execute(call: Call, x_api_key: str | None = Header(default=None)):
         authorize(x_api_key, api_key)
-        # OmniGuard inspection
         if enable_omniguard:
-            block_reason = await _omniguard_inspect(call.agent, call.tool, call.payload)
-            if block_reason:
-                raise HTTPException(status_code=403, detail=f"OmniGuard blocked: {block_reason}")
+            await enforce_inspection(app, call)
         return guard.execute(call.agent, call.tool, call.payload, call.request_id, call.approval)
     @app.post("/v1/admin/approvals")
     def grant(req: Approval, x_admin_key: str | None = Header(default=None)):
@@ -116,9 +121,7 @@ def attach_scoped_execution(app: FastAPI, guard: Guard, authority: TokenAuthorit
         if principal is None:
             raise HTTPException(403, 'Forbidden')
         if enable_omniguard:
-            reason = await _omniguard_inspect(call.agent, call.tool, call.payload)
-            if reason:
-                raise HTTPException(status_code=403, detail="OmniGuard inspection denied")
+            await enforce_inspection(app, call)
         return guard.execute(call.agent, call.tool, call.payload, call.request_id, call.approval)
 
 
@@ -139,7 +142,13 @@ def attach_oidc_execution(app: FastAPI, guard: Guard, verifier: OIDCVerifier, en
         if principal.subject != call.agent:
             raise HTTPException(status_code=403, detail='Agent mismatch')
         if enable_omniguard:
-            reason = await _omniguard_inspect(call.agent, call.tool, call.payload)
-            if reason:
-                raise HTTPException(status_code=403, detail="OmniGuard inspection denied")
+            await enforce_inspection(app, call)
         return guard.execute(call.agent, call.tool, call.payload, call.request_id, call.approval)
+
+
+async def enforce_inspection(app: FastAPI, call: Call) -> None:
+    """Shared boundary: opt-out must be explicit; no route silently skips inspection."""
+    if getattr(app.state, "enable_omniguard", True):
+        reason = await _omniguard_inspect(call.agent, call.tool, call.payload)
+        if reason:
+            raise HTTPException(status_code=403, detail=reason)
