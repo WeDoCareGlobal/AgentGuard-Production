@@ -20,8 +20,8 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from .shared_control import SharedControl
 
-from .prompt_injection_filter import filter_prompt, FilterDecision
-from .telemetry import setup_telemetry, trace_tool_call, set_span_attribute, add_span_event
+from .prompt_injection_filter import filter_prompt
+from .telemetry import add_span_event, set_span_attribute, trace_tool_call
 
 log = logging.getLogger(__name__)
 

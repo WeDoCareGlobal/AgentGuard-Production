@@ -23,34 +23,41 @@ from __future__ import annotations
 
 import os
 import time
+from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Any, Optional, Iterator
+from importlib import import_module
+from typing import Any
 
 # ---------------------------------------------------------------------------
 # Optional OpenTelemetry import — gracefully degrades if not installed
 # ---------------------------------------------------------------------------
 
-try:
-    from opentelemetry import trace
-    from opentelemetry.sdk.trace import TracerProvider
-    from opentelemetry.sdk.trace.export import BatchSpanProcessor
-    from opentelemetry.sdk.resources import Resource
-    from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
-    from opentelemetry.sdk.trace.export import ConsoleSpanExporter
-    from opentelemetry.trace import Status, StatusCode
+trace: Any = None
 
+try:
+    trace = import_module("opentelemetry.trace")
+    OTLPSpanExporter = import_module(
+        "opentelemetry.exporter.otlp.proto.http.trace_exporter"
+    ).OTLPSpanExporter
+    Resource = import_module("opentelemetry.sdk.resources").Resource
+    TracerProvider = import_module("opentelemetry.sdk.trace").TracerProvider
+    trace_export = import_module("opentelemetry.sdk.trace.export")
+    BatchSpanProcessor = trace_export.BatchSpanProcessor
+    ConsoleSpanExporter = trace_export.ConsoleSpanExporter
+    trace_status = import_module("opentelemetry.trace")
+    Status = trace_status.Status
+    StatusCode = trace_status.StatusCode
     _OTEL_AVAILABLE = True
 except Exception:  # noqa: BLE001 — opentelemetry may not be installed in all envs
-    trace = None  # type: ignore
-    TracerProvider = None  # type: ignore
-    BatchSpanProcessor = None  # type: ignore
-    Resource = None  # type: ignore
-    OTLPSpanExporter = None  # type: ignore
-    ConsoleSpanExporter = None  # type: ignore
-    Status = None  # type: ignore
-    StatusCode = None  # type: ignore
+    trace = None
+    TracerProvider = None
+    BatchSpanProcessor = None
+    Resource = None
+    OTLPSpanExporter = None
+    ConsoleSpanExporter = None
+    Status = None
+    StatusCode = None
     _OTEL_AVAILABLE = False
-
 
 class _NullSpan:
     """No-op span used when OpenTelemetry is not available."""
@@ -67,7 +74,7 @@ class _NullSpan:
     def set_status(self, status: Any) -> None:
         pass
 
-    def add_event(self, name: str, attributes: Optional[dict[str, Any]] = None) -> None:
+    def add_event(self, name: str, attributes: dict[str, Any | None] | None = None) -> None:
         pass
 
     def end(self) -> None:
@@ -77,16 +84,16 @@ class _NullSpan:
         return False
 
 
-_tracer: Optional[Any] = None
-_provider: Optional[Any] = None
+_tracer: Any | None = None
+_provider: Any | None = None
 
 
 def setup_telemetry(
     service_name: str = "agentguard",
     service_version: str = "1.0.0",
-    otlp_endpoint: Optional[str] = None,
+    otlp_endpoint: str | None = None,
     console_export: bool = False,
-) -> trace.Tracer:
+) -> Any:
     """
     Initialize OpenTelemetry tracing.
 
@@ -101,7 +108,7 @@ def setup_telemetry(
     if not _OTEL_AVAILABLE or trace is None or Resource is None:
         # Return a no-op tracer that produces null spans
         class _NoOpTracer:
-            def start_span(self, name: str, attributes: Optional[dict] = None) -> _NullSpan:
+            def start_span(self, name: str, attributes: dict | None = None) -> _NullSpan:
                 return _NullSpan()
 
         _tracer = _NoOpTracer()
@@ -132,18 +139,18 @@ def setup_telemetry(
     return _tracer
 
 
-def get_tracer() -> Optional[trace.Tracer]:
+def get_tracer() -> Any:
     """Return the configured tracer, or None if not initialized."""
-    return _tracer or trace.get_tracer("agentguard")
+    return _tracer if _tracer is not None else setup_telemetry()
 
 
 @contextmanager
 def trace_llm_call(
-    tracer: trace.Tracer,
+    tracer: Any,
     model: str,
     prompt: str,
-    agent: Optional[str] = None,
-    request_id: Optional[str] = None,
+    agent: str | None = None,
+    request_id: str | None = None,
     **extra_attributes: Any,
 ) -> Iterator[Any]:
     """
@@ -174,10 +181,10 @@ def trace_llm_call(
 
 @contextmanager
 def trace_tool_call(
-    tracer: trace.Tracer,
+    tracer: Any,
     tool: str,
     agent: str,
-    request_id: Optional[str] = None,
+    request_id: str | None = None,
     **extra_attributes: Any,
 ) -> Iterator[Any]:
     """
@@ -209,7 +216,7 @@ def trace_retrieval(
     tracer: trace.Tracer,
     query: str,
     retriever: str,
-    agent: Optional[str] = None,
+    agent: str | None = None,
     **extra_attributes: Any,
 ) -> Iterator[Any]:
     """
@@ -241,7 +248,7 @@ def trace_retrieval(
 def trace_evaluation(
     tracer: trace.Tracer,
     evaluator: str,
-    agent: Optional[str] = None,
+    agent: str | None = None,
     **extra_attributes: Any,
 ) -> Iterator[Any]:
     """
@@ -272,7 +279,7 @@ def trace_agent_workflow(
     tracer: trace.Tracer,
     workflow: str,
     agent: str,
-    request_id: Optional[str] = None,
+    request_id: str | None = None,
     **extra_attributes: Any,
 ) -> Iterator[Any]:
     """
@@ -305,7 +312,7 @@ def set_span_attribute(span: Any, key: str, value: Any) -> None:
         span.set_attribute(key, value)
 
 
-def add_span_event(span: Any, name: str, attributes: Optional[dict[str, Any]] = None) -> None:
+def add_span_event(span: Any, name: str, attributes: dict[str, Any | None] | None = None) -> None:
     """Safely add an event to a span if it is recording."""
     if span is not None and span.is_recording():
         span.add_event(name, attributes or {})
